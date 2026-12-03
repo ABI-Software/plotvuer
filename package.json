@@ -29,12 +29,12 @@
     "docs:preview": "vitepress preview docs"
   },
   "type": "module",
-  "main": "./dist/plotvuer.umd.cjs",
+  "main": "./dist/plotvuer.js",
   "module": "./dist/plotvuer.js",
   "exports": {
     ".": {
       "import": "./dist/plotvuer.js",
-      "require": "./dist/plotvuer.umd.cjs"
+      "default": "./dist/plotvuer.js"
     },
     "./dist/style.css": "./dist/style.css",
     "./src/*": "./src/*"
@@ -47,11 +47,13 @@
     "*.js"
   ],
   "dependencies": {
+    "@abi-software/plotdatahelpers": "^0.2.0",
     "@abi-software/svg-sprite": "1.4.0",
+    "@opencor/plot": "0.20261202.2",
     "css-element-queries": "^1.2.3",
     "element-plus": "^2.14.5",
     "papaparse": "^5.7.0",
-    "plotly.js": "2.35.3",
+    "uplot": "^1.6.32",
     "vue": "^3.5.41",
     "vue-draggable-resizable": "^2.3.0",
     "vue-router": "^5.2.0",

@@ -44,10 +44,10 @@
 </template>
 
 <script>
-import { markRaw } from 'vue';
+import { markRaw, toRaw } from 'vue';
+import { createChart } from '@abi-software/plotdatahelpers/uplot';
 import DataManager from '@/js/data_manager';
 import PlotCommon from '@/mixins/plot_common';
-import Plotly from '@/js/custom_plotly';
 
 export default {
   name: 'HeatmapPlot',
@@ -98,8 +98,8 @@ export default {
   mounted: function () {
     this.loadData(this.sourceData);
     this.resizeObserver = new ResizeObserver(() => {
-      if (this.$refs.plotlyplot) {
-        Plotly.Plots.resize(this.$refs.plotlyplot);
+      if (this.chart) {
+        this.chart.resize();
       }
     });
     this.resizeObserver.observe(this.$refs.plotContainer);
@@ -108,15 +108,36 @@ export default {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
+    if (this.chart) {
+      this.chart.destroy();
+      this.chart = null;
+    }
   },
   methods: {
+    /**
+     * Draw Plotly-shaped traces and layout with uPlot.
+     */
+    renderPlot(data, layout) {
+      const rawData = toRaw(data);
+      const rawLayout = toRaw(layout);
+      const config = toRaw(this.options);
+      if (this.chart) {
+        this.chart.react(rawData, rawLayout, config);
+      } else {
+        this.chart = createChart(this.$refs.plotlyplot, {
+          data: rawData,
+          layout: rawLayout,
+          config,
+        });
+      }
+    },
     loadData(sourceData) {
       if (sourceData.url) {
         this.loading = true;
         DataManager.loadFile(sourceData.url, this.dataReady); // Use url
       } else {
         const layout = this.sourceData.layout ? this.sourceData.layout : this.layout;
-        Plotly.react(this.$refs.plotlyplot, this.sourceData.data, layout, this.options); // Use plolty input
+        this.renderPlot(this.sourceData.data, layout);
       }
     },
     dataReady(data) {
@@ -197,7 +218,7 @@ export default {
       ];
       const heatmapLayout = { title: { text: this.plotTitle } };
       const layout = { ...this.layout, ...heatmapLayout, ...this.plotLayout };
-      Plotly.react(this.$refs.plotlyplot, tdata, layout, this.options); //this.getOptions())
+      this.renderPlot(tdata, layout);
     },
     populateColumnHeaders(parsedData) {
       let all_data = parsedData.data;

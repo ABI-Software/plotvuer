@@ -50,17 +50,22 @@ export default defineConfig(({ command }) => {
         entry: path.resolve(import.meta.dirname, './src/components/index.js'),
         name: 'PlotVuer',
         fileName: 'plotvuer',
+        // ES only: @opencor/plot is only published as an ES module.
+        formats: ['es'],
       },
       build: {
         commonjsOptions: { transformMixedEsModules: true }, // Change
       },
       rollupOptions: {
-        external: ['vue', /^plotly.*/, 'papaparse', /^@plotly.*/, /^d3-.*/],
+        // Only the JS of @opencor/plot is external, so that its CSS ends up in our style.css.
+        external: [
+          'vue',
+          'papaparse',
+          'uplot',
+          /^@abi-software\/plotdatahelpers/,
+          /^@opencor\/plot$/,
+        ],
         output: {
-          globals: {
-            vue: 'Vue',
-            papaparse: 'papaparse',
-          },
           // keep css output name stable for the "./dist/style.css" export/import paths
           assetFileNames: (assetInfo) =>
             assetInfo.name?.endsWith('.css') ? 'style.css' : 'assets/[name][extname]',

@@ -66,7 +66,7 @@ You can now use the Plotvuer in your vue template as followed:
 
 `datasource` has two options for loading data into plotvuer:
 
-##### Using plotly directly
+##### Using Plotly-shaped data directly
 
 ```javascript
 let data = {
@@ -101,9 +101,17 @@ let metadata = {
 
 ```
 
-Note that these are the same inputs for data and layout as plotly normally takes in [`Plotly.newPlot()`](https://plotly.com/javascript/plotlyjs-function-reference/)
+Since 2.0.0, plots are no longer drawn with Plotly: timeseries are drawn with [@opencor/plot](https://github.com/opencor/plot) and heatmaps with [uPlot](https://github.com/leeoniya/uPlot). Data and layout keep the shape Plotly takes in [`Plotly.newPlot()`](https://plotly.com/javascript/plotlyjs-function-reference/), but only this subset is used:
 
-##### Sending plotly a csv file url
+- `scatter` traces (timeseries): `x`, `y`, `name`, `line.color`, `visible`. x values that are dates or times of day are plotted as seconds from the first value, and other text as the index of each distinct value.
+- `heatmap` traces: `x`, `y`, `z`, `colorscale`, `reversescale`, `zmin`, `zmax`.
+- layout: `title`, `xaxis`/`yaxis` `title` and `range`, `colorway`; for heatmaps, also `showlegend` and `dragmode: 'pan'`.
+
+Other options (for example `margin` and `height`) are ignored, so give the plot a container with a height. In a timeseries, dragging zooms (Shift+drag pans), the mouse wheel zooms, double-clicking resets the view, and right-clicking opens a menu to export the plot (PNG, SVG, JPEG, WebP or CSV) or make an axis logarithmic. In a heatmap, the mouse wheel zooms, dragging zooms (or pans with `dragmode: 'pan'`) and double-clicking resets the view.
+
+Since 2.0.0, plotvuer is only published as an ES module, since @opencor/plot is.
+
+##### Sending a csv file url
 
 ```javascript
 let data = {

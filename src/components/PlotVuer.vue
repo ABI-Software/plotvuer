@@ -144,10 +144,6 @@ export default {
 </style>
 
 <style>
-.modebar-container {
-  display: none;
-}
-
 .inactive {
   pointer-events: none;
   opacity: 0.4;

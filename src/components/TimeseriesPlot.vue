@@ -1,6 +1,9 @@
 <template>
-  <div ref="plotContainer" class="container">
-    <div ref="plotlyplot" class="vue-plotly" />
+  <div class="container">
+    <div v-if="plotTitle" class="plot-title">{{ plotTitle }}</div>
+    <div class="plot-area">
+      <OpenCORPlot v-if="plotData" ref="plot" :data="plotData" theme="light" />
+    </div>
     <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
       <span>
         <el-select
@@ -27,23 +30,27 @@
 
 <script>
 import { markRaw, toRaw } from 'vue';
-import Plotly from '@/js/custom_plotly';
+import OpenCORPlot from '@opencor/plot';
+import '@opencor/plot/style.css';
+import { toOpenCORPlotData } from '@abi-software/plotdatahelpers';
 import DataManager from '@/js/data_manager';
 import PlotCommon from '@/mixins/plot_common';
 
 export default {
   name: 'TimeseriesPlot',
+  components: { OpenCORPlot },
   mixins: [PlotCommon],
   data: function () {
     return {
       dataValues: markRaw([]),
       filterX: [],
       parsedData: null,
+      plotData: null,
+      plotTitle: '',
       time: markRaw([]),
       traceData: null,
       traceNames: [],
       xAxisLabel: 'time',
-      resizeObserver: null,
     };
   },
   computed: {
@@ -71,26 +78,30 @@ export default {
   },
   mounted: function () {
     this.loadData(this.sourceData);
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.$refs.plotlyplot) {
-        Plotly.Plots.resize(this.$refs.plotlyplot);
-      }
-    });
-    this.resizeObserver.observe(this.$refs.plotContainer);
-  },
-  beforeUnmount: function () {
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
   },
   methods: {
+    /**
+     * Draw Plotly-shaped traces and layout with @opencor/plot.
+     */
+    renderPlot(data, layout) {
+      const { data: plotData, title, ranges } = toOpenCORPlotData(toRaw(data), toRaw(layout));
+      this.plotTitle = title;
+      // @opencor/plot only watches for a new data object, and doesn't need its
+      // (large) arrays to be reactive.
+      this.plotData = markRaw(plotData);
+      if (ranges.x || ranges.y) {
+        this.$nextTick(() => {
+          this.$refs.plot?.setRanges({ x: ranges.x ?? undefined, y: ranges.y ?? undefined });
+        });
+      }
+    },
     loadData(sourceData) {
       if (sourceData.url) {
         this.loading = true;
         DataManager.loadFile(sourceData.url, this.dataReady); // Use url
       } else {
         const layout = this.plotLayout ? this.plotLayout : this.layout;
-        Plotly.react(this.$refs.plotlyplot, this.sourceData.data, layout, this.options); // Use plolty input
+        this.renderPlot(this.sourceData.data, layout);
       }
     },
     dataReady(data) {
@@ -156,7 +167,7 @@ export default {
       let currentLayout = this.plotLayout ? this.plotLayout : this.layout;
       let newContent = { title: { text: this.title }, xaxis: { title: { text: xValuesLabel } } };
       let tlayout = { ...toRaw(currentLayout), ...newContent };
-      Plotly.react(this.$refs.plotlyplot, tdata, tlayout, this.options); //this.getOptions())
+      this.renderPlot(tdata, tlayout);
     },
     findYaxesCols() {
       if (this.fullMetadata['y-axes-columns'].length === 0) {
@@ -220,11 +231,28 @@ export default {
 .container {
   width: 100%;
   height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-.vue-plotly {
-  width: 100%;
-  height: 100%;
+.plot-title {
+  flex: none;
+  padding: 4px 8px;
+  overflow: hidden;
+  font-size: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* @opencor/plot fills its container, which therefore needs a height. */
+.plot-area {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+
+.chooser-container {
+  flex: none;
 }
 
 .channel-select {
