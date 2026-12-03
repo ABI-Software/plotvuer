@@ -60,6 +60,7 @@ export default defineConfig(({ command }) => {
         // Only the JS of @opencor/plot is external, so that its CSS ends up in our style.css.
         external: [
           'vue',
+          /^element-plus(?!.*\/(style|theme-chalk)\/)/,
           'papaparse',
           'uplot',
           /^@abi-software\/plotdatahelpers/,

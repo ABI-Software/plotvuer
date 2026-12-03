@@ -2,36 +2,31 @@
   <div ref="plotContainer" class="container">
     <div ref="plotlyplot" class="vue-plotly" />
     <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
+      <!-- Virtualised selects: heatmaps can have tens of thousands of rows, which
+           el-select (one el-option each) takes minutes to set up. -->
       <span>
-        <el-select
+        <el-select-v2
           v-model="filterX"
           class="channel-select"
+          :options="columnOptions"
           multiple
           filterable
           collapse-tags
           default-first-option
           placeholder="select"
-        >
-          <el-option
-            v-for="item in columnHeaders"
-            :key="item"
-            :label="item"
-            :value="item"
-          ></el-option>
-        </el-select>
+        />
       </span>
       <span>
-        <el-select
+        <el-select-v2
           v-model="filterY"
           class="channel-select"
+          :options="rowOptions"
           multiple
           filterable
           collapse-tags
           default-first-option
           placeholder="select"
-        >
-          <el-option v-for="item in rowHeaders" :key="item" :label="item" :value="item"></el-option>
-        </el-select>
+        />
       </span>
       <span>
         <el-button class="view-heatmap-button" @click="filterPlot">Filter plot</el-button>
@@ -89,10 +84,16 @@ export default {
     plotTitle() {
       return this.logScale ? this.title + ' (Log scale)' : this.title;
     },
-  },
-  watch: {
-    sourceData: function () {
-      this.loadData(this.sourceData);
+    // Options are valued by index, since labels can repeat (e.g. gene names).
+    columnOptions() {
+      return markRaw(
+        this.columnHeaders.map((item, index) => ({ label: String(item ?? ''), value: index })),
+      );
+    },
+    rowOptions() {
+      return markRaw(
+        this.rowHeaders.map((item, index) => ({ label: String(item ?? ''), value: index })),
+      );
     },
   },
   mounted: function () {
@@ -142,6 +143,9 @@ export default {
     },
     dataReady(data) {
       this.loading = false;
+      // The selections hold indices into the previous data.
+      this.filterX = [];
+      this.filterY = [];
       const parsedData = data;
       this.populateColumnHeaders(parsedData);
       this.populateRowHeaders(parsedData);
@@ -172,40 +176,22 @@ export default {
       }
     },
     filterPlot() {
-      let xHeaders = this.filterX;
-      let yHeaders = this.filterY;
-      if (xHeaders.length === 0 && yHeaders.length === 0) {
+      // filterX and filterY hold column and row indices.
+      if (this.filterX.length === 0 && this.filterY.length === 0) {
         this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
         return;
       }
-      if (xHeaders.length === 0) {
-        xHeaders = this.columnHeaders;
-      }
-      if (yHeaders.length === 0) {
-        yHeaders = this.rowHeaders;
-      }
-      let colIndeces = [];
-      for (let i of xHeaders) {
-        colIndeces.push(this.columnHeaders.indexOf(i));
-      }
-      let rowIndexes = [];
-      for (let i of yHeaders) {
-        rowIndexes.push(this.rowHeaders.indexOf(i));
-      }
-      let datat = [];
-      for (let col of colIndeces) {
-        const filteredCol = this.dataValues.map((row) => {
-          return row[col];
-        });
-        let filteredRow = [];
-        for (let row of rowIndexes) {
-          filteredRow.push(filteredCol[row]);
-        }
-        datat.push(filteredRow);
-      }
-      // Transpose the data values.
-      datat = datat[0].map((col, i) => datat.map((row) => row[i]));
-      this.createPlot(xHeaders, yHeaders, datat, 'heatmap');
+      const colIndexes =
+        this.filterX.length > 0 ? [...this.filterX] : this.columnHeaders.map((_, i) => i);
+      const rowIndexes =
+        this.filterY.length > 0 ? [...this.filterY] : this.rowHeaders.map((_, i) => i);
+      const datat = rowIndexes.map((row) => colIndexes.map((col) => this.dataValues[row]?.[col]));
+      this.createPlot(
+        colIndexes.map((col) => this.columnHeaders[col]),
+        rowIndexes.map((row) => this.rowHeaders[row]),
+        datat,
+        'heatmap',
+      );
     },
     createPlot(xValues, yValues, zValues, plotType) {
       var tdata = [

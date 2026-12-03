@@ -6,10 +6,10 @@
     </div>
     <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
       <span>
-        <el-select
-          ref="selectBox"
+        <el-select-v2
           v-model="filterX"
           class="channel-select"
+          :options="traceOptions"
           size="large"
           multiple
           filterable
@@ -17,9 +17,7 @@
           default-first-option
           :teleported="false"
           placeholder="select"
-        >
-          <el-option v-for="item in traceNames" :key="item" :label="item" :value="item"></el-option>
-        </el-select>
+        />
       </span>
       <span>
         <el-button class="view-heatmap-button" @click="filterPlot">Filter plot</el-button>
@@ -54,6 +52,12 @@ export default {
     };
   },
   computed: {
+    // Options are valued by index, since trace names can repeat.
+    traceOptions() {
+      return markRaw(
+        this.traceNames.map((name, index) => ({ label: String(name ?? ''), value: index })),
+      );
+    },
     fullMetadata() {
       let metadata = JSON.parse(JSON.stringify(this.metadata));
       if (!metadata['y-axes-columns']) {
@@ -69,11 +73,6 @@ export default {
         metadata['row-major'] = false;
       }
       return metadata;
-    },
-  },
-  watch: {
-    sourceData: function () {
-      this.loadData(this.sourceData);
     },
   },
   mounted: function () {
@@ -110,7 +109,8 @@ export default {
         DataManager.loadFile(this.supplementalData[0].url, this.headerDataReady);
       }
       this.loading = false;
-      // this.handleResize()
+      // The selection holds indices into the previous data.
+      this.filterX = [];
       this.parsedData = markRaw(data);
       this.findYaxesCols();
       this.populateTime();
@@ -131,27 +131,18 @@ export default {
       }
     },
     filterPlot() {
-      let xTraceNames = this.filterX;
-      if (xTraceNames.length === 0) {
+      // filterX holds trace indices, which index both dataValues and traceNames.
+      if (this.filterX.length === 0) {
         this.createPlot(this.time, this.xAxisLabel, this.dataValues, this.traceNames);
         return;
       }
-      let colIndeces = [];
-      for (let i of xTraceNames) {
-        colIndeces.push(this.fullMetadata['y-axes-columns'][this.traceNames.indexOf(i)]);
-      }
-      let all_data = this.parsedData.data;
-      if (!this.fullMetadata['no-header']) {
-        all_data = all_data.slice(1);
-      }
-      let datat = [];
-      for (let col of colIndeces) {
-        const filteredCol = all_data.map((row) => {
-          return row[col];
-        });
-        datat.push(filteredCol);
-      }
-      this.createPlot(this.time, this.xAxisLabel, datat, xTraceNames);
+      const traces = [...this.filterX];
+      this.createPlot(
+        this.time,
+        this.xAxisLabel,
+        traces.map((i) => this.dataValues[i]),
+        traces.map((i) => this.traceNames[i]),
+      );
     },
     createPlot(xValues, xValuesLabel, yValues, traceNames) {
       let tdata = [];

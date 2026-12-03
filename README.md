@@ -23,6 +23,8 @@ Demo the site functionality of this app [here](https://plotvuer-demo.herokuapp.c
 npm i @abi-software/plotvuer
 ```
 
+`vue` and `element-plus` are peer dependencies: install them in your app. They are left out of the build, so plotvuer uses your app's copies (and, for Element Plus, its z-index and configuration); Element Plus styles are still included in `style.css`. The devDependencies used to develop and build plotvuer are kept at the versions used by [sparc-app-2](https://github.com/nih-sparc/sparc-app-2) (Vue 3.5.41, Element Plus 2.14.5): update them when it does.
+
 ## Project setup
 
 ```
@@ -42,7 +44,7 @@ Include the package in your script.
 
 ```javascript
 import { PlotVuer } from '@abi-software/plotvuer';
-import '@abi-software/plotvuer/dist/plotvuer.css';
+import '@abi-software/plotvuer/dist/style.css';
 ```
 
 Local registration in vue component:

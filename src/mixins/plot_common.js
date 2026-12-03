@@ -1,7 +1,4 @@
-import PlotControls from '@/components/PlotControls.vue';
-
 export default {
-  components: { PlotControls },
   props: {
     metadata: {
       type: Object,
@@ -53,6 +50,18 @@ export default {
     title() {
       const filename = this.sourceData.url.split('\\').pop().split('/').pop();
       return filename.split('.')[0];
+    },
+  },
+  watch: {
+    sourceData: function (newSource, oldSource) {
+      // A new object for the same source (e.g. `{ url }` written inline in a template, which is
+      // recreated on every render) isn't new data: don't reload it, or reset the selections.
+      const sameSource = newSource?.url
+        ? newSource.url === oldSource?.url
+        : newSource?.data === oldSource?.data;
+      if (!sameSource) {
+        this.loadData(this.sourceData);
+      }
     },
   },
 };
