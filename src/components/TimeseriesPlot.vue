@@ -112,6 +112,7 @@ export default {
       // The selection holds indices into the previous data.
       this.filterX = [];
       this.parsedData = markRaw(data);
+      this.findXaxisCol();
       this.findYaxesCols();
       this.populateTime();
       this.populateDataValues();
@@ -160,12 +161,43 @@ export default {
       let tlayout = { ...toRaw(currentLayout), ...newContent };
       this.renderPlot(tdata, tlayout);
     },
+    /**
+     * 'x-axis-column' may also be a column name from the header row (or a number given as
+     * text): turn it into a column number, falling back to the first column.
+     */
+    findXaxisCol() {
+      const xColumn = this.fullMetadata['x-axis-column'];
+      if (typeof xColumn !== 'string') return;
+      const wanted = xColumn.trim();
+      let index = -1;
+      if (/^\d+$/.test(wanted)) {
+        index = Number(wanted);
+      } else if (!this.fullMetadata['no-header']) {
+        const headers = this.parsedData.data[0] ?? [];
+        index = headers.findIndex(
+          (header) => String(header).trim().toLowerCase() === wanted.toLowerCase(),
+        );
+      }
+      if (index < 0 || index >= (this.parsedData.data[0]?.length ?? 0)) {
+        console.warn(`plotvuer: no column "${xColumn}" for x, using the first column.`);
+        index = 0;
+      }
+      this.fullMetadata['x-axis-column'] = index;
+    },
     findYaxesCols() {
       if (this.fullMetadata['y-axes-columns'].length === 0) {
-        let yCols = Array(this.parsedData.data[0].length).keys(); // count up to number of coloumns
-        yCols.shift();
-        yCols.shift(); // remove first two values
-        this.fullMetadata['y-axes-columns'] = yCols;
+        // No y columns given: plot every other column than the x one that has numbers
+        // (looking at the first rows), leaving out text columns such as dates.
+        const xColumn = this.fullMetadata['x-axis-column'];
+        const rows = this.parsedData.data.slice(this.fullMetadata['no-header'] ? 0 : 1, 101);
+        const hasNumbers = (column) =>
+          rows.some((row) => {
+            const value = String(row[column] ?? '').trim();
+            return value !== '' && Number.isFinite(Number(value));
+          });
+        this.fullMetadata['y-axes-columns'] = [
+          ...Array(this.parsedData.data[0].length).keys(),
+        ].filter((column) => column !== xColumn && hasNumbers(column));
       }
     },
     populateXaxisLabel() {

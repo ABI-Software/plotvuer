@@ -1,12 +1,13 @@
 <template>
   <div class="plot-container">
     <h1>Plot of heatmap data</h1>
-    <plot-vuer :data-source="{ url: urlList[0] }" :metadata="metadata" />
+    <plot-vuer :data-source="dataSource" :metadata="metadata" />
   </div>
 </template>
 
 <script>
 import PlotVuer from '@/components/PlotVuer.vue';
+import { queryLog, queryUrl } from './query';
 
 export default {
   name: 'Heatmap',
@@ -28,7 +29,23 @@ export default {
     };
   },
   computed: {
+    // A CSV file given with ?url=…, plotted instead of the demo file.
+    queryUrl() {
+      return queryUrl(this.$route);
+    },
+    dataSource() {
+      return { url: this.queryUrl ?? this.urlList[0] };
+    },
     metadata() {
+      if (this.queryUrl) {
+        // An ordinary CSV: column labels in the first row, row labels in the first column.
+        // ?log turns on a log scale (and the "Toggle log" button).
+        return {
+          version: '1.2.0',
+          type: 'plot',
+          attrs: { style: 'heatmap', logScale: queryLog(this.$route) },
+        };
+      }
       return {
         version: '1.2.0',
         type: 'plot',

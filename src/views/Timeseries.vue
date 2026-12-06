@@ -6,7 +6,7 @@
       <plot-vuer
         @mousedown.stop
         @touchstart.stop
-        :data-source="{ url: urlList[1] }"
+        :data-source="dataSource"
         :metadata="metadata"
         :supplemental-data="[{ url: urlList[4] }]"
         :selectorUi="true"
@@ -18,6 +18,7 @@
 
 <script>
 import PlotVuer from '@/components/PlotVuer.vue';
+import { queryUrl, queryXColumn } from './query';
 import Vue3DraggableResizableModule from 'vue3-draggable-resizable';
 //default styles
 import 'vue3-draggable-resizable/dist/Vue3DraggableResizable.css';
@@ -60,7 +61,23 @@ export default {
     };
   },
   computed: {
+    // A CSV file given with ?url=…, plotted instead of the demo file.
+    queryUrl() {
+      return queryUrl(this.$route);
+    },
+    dataSource() {
+      return { url: this.queryUrl ?? this.urlList[1] };
+    },
     metadata() {
+      if (this.queryUrl) {
+        // An ordinary CSV with a header row: x in the first column, or the one given with ?x=
+        // (a column name or number), and a trace for every other column that has numbers.
+        return {
+          version: '1.1.0',
+          type: 'plot',
+          attrs: { style: 'timeseries', 'x-axis-column': queryXColumn(this.$route) },
+        };
+      }
       return {
         version: '1.1.0',
         type: 'plot',

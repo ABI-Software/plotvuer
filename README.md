@@ -32,6 +32,22 @@ npm install
 npm run serve
 ```
 
+### Plotting your own file in the demo
+
+The demo's `/heatmap` and `/timeseries` pages plot a CSV file given with the `url` query parameter, instead of their demo file:
+
+```
+http://localhost:8081/heatmap?url=https%3A%2F%2Fexample.com%2Fdata.csv&log
+http://localhost:8081/timeseries?url=https%3A%2F%2Fexample.com%2Fdata.csv&x=Time
+```
+
+- Heatmap: column labels in the first row and row labels in the first column. Add `log` (or `log=1`) for a log scale, which also shows the "Toggle log" button.
+- Timeseries: a header row, x in the first column and a trace for every other column that has numbers. Use `x` to choose the x column, by name (from the header row, ignoring case) or by number (counted from 0).
+
+`log` and `x` only apply to a file given with `url`.
+
+The file is downloaded by the browser, so its server must allow it (CORS). Encode the file's URL (e.g. with `encodeURIComponent`), at least when it has its own query string.
+
 ### Compiles and minifies for production
 
 ```
