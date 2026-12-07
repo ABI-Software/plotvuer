@@ -153,4 +153,35 @@ export default {
   pointer-events: none;
   opacity: 0.4;
 }
+
+.plotvuer_parent,
+.plotvuer-select-popper {
+  --el-color-primary: #8300bf;
+  --el-color-primary-light-7: #dab3ec;
+  --el-color-primary-light-8: #e6ccf2;
+  --el-color-primary-light-9: #f3e6f9;
+}
+
+.plotvuer_parent .channel-select .el-select__wrapper {
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  box-shadow: none;
+  background-color: #fff;
+  color: rgb(48, 49, 51);
+  font-weight: 500;
+}
+
+.plotvuer_parent .channel-select .el-select__wrapper.is-focused {
+  border-color: var(--el-color-primary);
+}
+
+.plotvuer-select-popper .el-select-dropdown__item {
+  font-family: Asap, sans-serif;
+  text-align: left;
+}
+
+.plotvuer-select-popper .el-select-dropdown__item.is-selected {
+  color: var(--el-color-primary);
+  font-weight: normal;
+}
 </style>

@@ -17,13 +17,13 @@
             description: 'Choose the channels to show. You can type to search the list.',
             placement: 'bottom',
           }"
-          size="large"
+          popper-class="plotvuer-select-popper"
           multiple
           filterable
           collapse-tags
           default-first-option
           :teleported="false"
-          placeholder="select"
+          placeholder="Select"
         />
       </span>
       <span>
@@ -297,13 +297,12 @@ export default {
   flex: none;
 }
 
+/* The look of the select is in PlotVuer.vue. */
 .channel-select {
   max-width: 320px;
   margin: 8px;
   margin-left: 0px;
   margin-right: 16px;
-  border-radius: 4px;
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.12);
 }
 .view-heatmap-button {
   border-radius: 4px;
@@ -321,9 +320,5 @@ export default {
   line-height: 1;
   letter-spacing: normal;
   color: white;
-}
-
-.el-select-dropdown__item {
-  font-family: Arial, Helvetica, sans-serif;
 }
 </style>

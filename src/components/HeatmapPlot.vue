@@ -16,11 +16,12 @@
             description: 'Choose the columns to show. You can type to search the list.',
             placement: 'bottom',
           }"
+          popper-class="plotvuer-select-popper"
           multiple
           filterable
           collapse-tags
           default-first-option
-          placeholder="select"
+          placeholder="Select"
         />
       </span>
       <span>
@@ -35,11 +36,12 @@
             description: 'Choose the rows to show. You can type to search the list.',
             placement: 'bottom',
           }"
+          popper-class="plotvuer-select-popper"
           multiple
           filterable
           collapse-tags
           default-first-option
-          placeholder="select"
+          placeholder="Select"
         />
       </span>
       <span>
@@ -270,13 +272,13 @@ export default {
 </script>
 
 <style scoped>
+/* The look of the selects is in PlotVuer.vue. */
 .channel-select {
   min-width: 220px;
+  max-width: 320px;
   margin: 8px;
   margin-left: 0px;
   margin-right: 16px;
-  border-radius: 4px;
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.12);
 }
 .view-heatmap-button {
   border-radius: 4px;
@@ -294,9 +296,5 @@ export default {
   line-height: 1;
   letter-spacing: normal;
   color: white;
-}
-
-.el-select-dropdown__item {
-  font-family: Arial, Helvetica, sans-serif;
 }
 </style>
