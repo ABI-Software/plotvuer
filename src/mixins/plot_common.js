@@ -1,4 +1,9 @@
+import { helpModeDirective } from '@abi-software/map-utilities';
+
 export default {
+  directives: {
+    helpMode: helpModeDirective,
+  },
   props: {
     metadata: {
       type: Object,

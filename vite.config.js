@@ -65,6 +65,7 @@ export default defineConfig(({ command }) => {
           'uplot',
           /^@abi-software\/plotdatahelpers/,
           /^@opencor\/plot$/,
+          '@abi-software/map-utilities',
         ],
         output: {
           // keep css output name stable for the "./dist/style.css" export/import paths
@@ -78,6 +79,12 @@ export default defineConfig(({ command }) => {
   if (command === 'serve') {
     config.server = {
       port: 8081,
+    };
+    // Pre-bundle map-utilities also when it is linked with `npm link`,
+    // otherwise the node polyfills are injected into its files,
+    // which cannot resolve them outside of this project
+    config.optimizeDeps = {
+      include: ['@abi-software/map-utilities'],
     };
     config.define = {
       'process.env.HTTP_PROXY': 8081,
