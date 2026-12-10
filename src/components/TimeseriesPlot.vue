@@ -1,6 +1,5 @@
 <template>
   <div class="container">
-    <div v-if="plotTitle" class="plot-title">{{ plotTitle }}</div>
     <div class="plot-area">
       <OpenCORPlot v-if="plotData" ref="plot" :data="plotData" theme="light" />
     </div>
@@ -63,7 +62,6 @@ export default {
       filterX: [],
       parsedData: null,
       plotData: null,
-      plotTitle: '',
       time: markRaw([]),
       traceData: null,
       traceNames: [],
@@ -99,19 +97,14 @@ export default {
   },
   methods: {
     /**
-     * Draw Plotly-shaped traces and layout with @opencor/plot.
+     * Draw Plotly-shaped traces and layout with @opencor/plot, which also draws the titles,
+     * the labels of non-numeric x values (e.g. times of day) and the ranges of the layout.
      */
     renderPlot(data, layout) {
-      const { data: plotData, title, ranges } = toOpenCORPlotData(toRaw(data), toRaw(layout));
-      this.plotTitle = title;
+      const { data: plotData } = toOpenCORPlotData(toRaw(data), toRaw(layout));
       // @opencor/plot only watches for a new data object, and doesn't need its
       // (large) arrays to be reactive.
       this.plotData = markRaw(plotData);
-      if (ranges.x || ranges.y) {
-        this.$nextTick(() => {
-          this.$refs.plot?.setRanges({ x: ranges.x ?? undefined, y: ranges.y ?? undefined });
-        });
-      }
     },
     loadData(sourceData) {
       if (sourceData.url) {
@@ -275,16 +268,6 @@ export default {
   height: 100%;
   display: flex;
   flex-direction: column;
-}
-
-.plot-title {
-  flex: none;
-  padding: 4px 8px;
-  overflow: hidden;
-  font-size: 16px;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* @opencor/plot fills its container, which therefore needs a height. */

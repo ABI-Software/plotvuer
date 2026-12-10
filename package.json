@@ -47,10 +47,10 @@
     "*.js"
   ],
   "dependencies": {
-    "@abi-software/plotdatahelpers": "^0.2.0-beta.0",
-    "@opencor/plot": "0.20261202.2",
     "@abi-software/map-utilities": "^1.15.0",
+    "@abi-software/plotdatahelpers": "^0.2.0-beta.1",
     "@abi-software/svg-sprite": "1.4.0",
+    "@opencor/plot": "0.20261209.1",
     "css-element-queries": "^1.2.3",
     "papaparse": "^5.7.0",
     "uplot": "^1.6.32",

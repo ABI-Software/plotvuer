@@ -121,7 +121,7 @@ let metadata = {
 
 Since 2.0.0, plots are no longer drawn with Plotly: timeseries are drawn with [@opencor/plot](https://github.com/opencor/plot) and heatmaps with [uPlot](https://github.com/leeoniya/uPlot). Data and layout keep the shape Plotly takes in [`Plotly.newPlot()`](https://plotly.com/javascript/plotlyjs-function-reference/), but only this subset is used:
 
-- `scatter` traces (timeseries): `x`, `y`, `name`, `line.color`, `visible`. x values that are dates or times of day are plotted as seconds from the first value, and other text as the index of each distinct value.
+- `scatter` traces (timeseries): `x`, `y`, `name`, `line.color`, `visible`. x values that are dates or times of day (e.g. `3:42:40.863 PM`) are labelled with their own text, and other text x values with their category, along the x axis and in the hover tooltip. Since @opencor/plot only plots numbers, a CSV export has them as seconds from the first value, or as the index of each category.
 - `heatmap` traces: `x`, `y`, `z`, `colorscale`, `reversescale`, `zmin`, `zmax`.
 - layout: `title`, `xaxis`/`yaxis` `title` and `range`, `colorway`; for heatmaps, also `showlegend` and `dragmode: 'pan'`.
 
