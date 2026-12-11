@@ -59,7 +59,7 @@
           Filter plot
         </el-button>
       </span>
-      <span v-if="logScaleEnabled">
+      <span>
         <el-button
           class="view-heatmap-button"
           v-help-mode="{
@@ -80,7 +80,7 @@
 
 <script>
 import { markRaw, toRaw } from 'vue';
-import { createChart } from '@abi-software/plotdatahelpers/uplot';
+import { createChart } from '@/js/uplot/chart';
 import DataManager from '@/js/data_manager';
 import PlotCommon from '@/mixins/plot_common';
 
@@ -117,9 +117,10 @@ export default {
       }
       return metadata;
     },
+    // Whether the metadata asks for a log scale when the data is loaded. "Toggle log" switches
+    // between the two either way.
     logScaleEnabled() {
-      let metadata = JSON.parse(JSON.stringify(this.metadata));
-      return metadata.logScale ? true : false;
+      return this.metadata?.logScale ? true : false;
     },
     plotTitle() {
       return this.logScale ? this.title + ' (Log scale)' : this.title;
@@ -175,7 +176,7 @@ export default {
     loadData(sourceData) {
       if (sourceData.url) {
         this.loading = true;
-        DataManager.loadFile(sourceData.url, this.dataReady); // Use url
+        DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
       } else {
         const layout = this.sourceData.layout ? this.sourceData.layout : this.layout;
         this.renderPlot(this.sourceData.data, layout);
@@ -190,42 +191,43 @@ export default {
       this.populateColumnHeaders(parsedData);
       this.populateRowHeaders(parsedData);
       this.populateDataValues(parsedData);
-      if (this.logScaleEnabled) {
-        this.logValues();
-        this.logScale = true;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.logDataValues, 'heatmap');
-      } else {
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
-      }
+      // The log values of the previous data, if any, no longer apply.
+      this.logDataValues = markRaw([]);
+      this.logScale = this.logScaleEnabled;
+      this.drawPlot();
     },
-    logValues() {
-      this.dataValues.forEach((r, i) => {
-        this.logDataValues.push([]);
-        r.forEach((c) => {
-          this.logDataValues[i].push(Math.log10(c));
-        });
-      });
+    /**
+     * The values to plot: the log values (computed when first needed) on a log scale.
+     */
+    plottedValues() {
+      if (!this.logScale) return this.dataValues;
+      if (this.logDataValues.length !== this.dataValues.length) {
+        this.logDataValues = markRaw(this.dataValues.map((row) => row.map((c) => Math.log10(c))));
+      }
+      return this.logDataValues;
     },
     logToggle() {
-      if (this.logScale) {
-        this.logScale = false;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
-      } else {
-        this.logScale = true;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.logDataValues, 'heatmap');
-      }
+      this.logScale = !this.logScale;
+      this.drawPlot();
     },
     filterPlot() {
-      // filterX and filterY hold column and row indices.
+      this.drawPlot();
+    },
+    /**
+     * Draw the chosen columns and rows (filterX and filterY hold their indices), or all of
+     * them, on the current scale.
+     */
+    drawPlot() {
+      const values = this.plottedValues();
       if (this.filterX.length === 0 && this.filterY.length === 0) {
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
+        this.createPlot(this.columnHeaders, this.rowHeaders, values, 'heatmap');
         return;
       }
       const colIndexes =
         this.filterX.length > 0 ? [...this.filterX] : this.columnHeaders.map((_, i) => i);
       const rowIndexes =
         this.filterY.length > 0 ? [...this.filterY] : this.rowHeaders.map((_, i) => i);
-      const datat = rowIndexes.map((row) => colIndexes.map((col) => this.dataValues[row]?.[col]));
+      const datat = rowIndexes.map((row) => colIndexes.map((col) => values[row]?.[col]));
       this.createPlot(
         colIndexes.map((col) => this.columnHeaders[col]),
         rowIndexes.map((row) => this.rowHeaders[row]),

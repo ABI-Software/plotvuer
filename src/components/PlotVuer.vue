@@ -9,6 +9,7 @@
         :metadata="metadata.attrs"
         :selectorUi="selectorUi"
         :supplementalData="supplementalData"
+        @error="onError"
       ></component>
     </template>
   </div>
@@ -106,6 +107,13 @@ export default {
       default: true,
     },
   },
+  emits: [
+    /**
+     * Emitted with an `Error` when a file can't be downloaded (e.g. `error.message` is
+     * `'Not Found'`, or a message of plotvuer's own over HTTP/2).
+     */
+    'error',
+  ],
   computed: {
     plotType: function () {
       return this.metadata.attrs.style + '-plot';
@@ -131,6 +139,9 @@ export default {
      */
     getHelpModeSteps: function () {
       return collectHelpModeSteps(this.$el);
+    },
+    onError: function (error) {
+      this.$emit('error', error);
     },
   },
 };

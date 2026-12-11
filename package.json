@@ -12,6 +12,7 @@
   "scripts": {
     "serve": "vite --host",
     "build": "vite build",
+    "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -48,7 +49,6 @@
   ],
   "dependencies": {
     "@abi-software/map-utilities": "^1.15.0",
-    "@abi-software/plotdatahelpers": "^0.2.0-beta.1",
     "@abi-software/svg-sprite": "1.4.0",
     "@opencor/plot": "0.20261209.1",
     "css-element-queries": "^1.2.3",
@@ -74,6 +74,7 @@
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^17.11.0",
+    "jsdom": "^31.1.0",
     "prettier": "3.9.6",
     "sass": "^1.103.1",
     "unplugin-auto-import": "^21.1.0",
@@ -81,6 +82,7 @@
     "vite": "^8.2.1",
     "vite-plugin-node-polyfills": "^0.28.0",
     "vitepress": "^1.6.4",
+    "vitest": "^5.1.2",
     "vue": "3.5.41",
     "vue-docgen-api": "^4.79.2"
   },
@@ -96,9 +98,9 @@
     "last 2 versions"
   ],
   "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
     "es5-ext@0.10.64": true,
     "fsevents@2.3.3": true,
-    "esbuild@0.21.5": true
+    "esbuild@0.21.5": true,
+    "@parcel/watcher": true
   }
 }

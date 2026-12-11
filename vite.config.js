@@ -63,7 +63,6 @@ export default defineConfig(({ command }) => {
           /^element-plus(?!.*\/(style|theme-chalk)\/)/,
           'papaparse',
           'uplot',
-          /^@abi-software\/plotdatahelpers/,
           /^@opencor\/plot$/,
           '@abi-software/map-utilities',
         ],

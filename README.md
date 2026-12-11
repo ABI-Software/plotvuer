@@ -41,7 +41,7 @@ http://localhost:8081/heatmap?url=https%3A%2F%2Fexample.com%2Fdata.csv&log
 http://localhost:8081/timeseries?url=https%3A%2F%2Fexample.com%2Fdata.csv&x=Time
 ```
 
-- Heatmap: column labels in the first row and row labels in the first column. Add `log` (or `log=1`) for a log scale, which also shows the "Toggle log" button.
+- Heatmap: column labels in the first row and row labels in the first column. Add `log` (or `log=1`) to start with a log scale (the "Toggle log" button switches scale either way).
 - Timeseries: a header row, x in the first column and a trace for every other column that has numbers. Use `x` to choose the x column, by name (from the header row, ignoring case) or by number (counted from 0).
 
 `log` and `x` only apply to a file given with `url`.
@@ -79,8 +79,15 @@ The snippet above registers the Plotvuer component into the global scope.
 You can now use the Plotvuer in your vue template as followed:
 
 ```html
-<PlotVuer :data-source="data" :metadata="metadata" :supplemental-data="supplementalData"></PlotVuer>
+<PlotVuer
+  :data-source="data"
+  :metadata="metadata"
+  :supplemental-data="supplementalData"
+  @error="onError"
+></PlotVuer>
 ```
+
+PlotVuer emits `error` with an `Error` when a file (the CSV or its supplemental file) can't be downloaded, e.g. with `error.message` being `'Not Found'` for a missing file.
 
 `datasource` has two options for loading data into plotvuer:
 

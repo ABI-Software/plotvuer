@@ -48,7 +48,7 @@
 import { markRaw, toRaw } from 'vue';
 import OpenCORPlot from '@opencor/plot';
 import '@opencor/plot/style.css';
-import { toOpenCORPlotData } from '@abi-software/plotdatahelpers';
+import { toOpenCORPlotData } from '@/js/opencorplot';
 import DataManager from '@/js/data_manager';
 import PlotCommon from '@/mixins/plot_common';
 
@@ -109,7 +109,7 @@ export default {
     loadData(sourceData) {
       if (sourceData.url) {
         this.loading = true;
-        DataManager.loadFile(sourceData.url, this.dataReady); // Use url
+        DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
       } else {
         const layout = this.plotLayout ? this.plotLayout : this.layout;
         this.renderPlot(this.sourceData.data, layout);
@@ -118,7 +118,7 @@ export default {
     dataReady(data) {
       const start = Date.now();
       if (this.fullMetadata['no-header']) {
-        DataManager.loadFile(this.supplementalData[0].url, this.headerDataReady);
+        DataManager.loadFile(this.supplementalData[0].url, this.headerDataReady, this.loadError);
       }
       this.loading = false;
       // The selection holds indices into the previous data.

@@ -4,6 +4,7 @@ export default {
   directives: {
     helpMode: helpModeDirective,
   },
+  emits: ['error'],
   props: {
     metadata: {
       type: Object,
@@ -67,6 +68,22 @@ export default {
       if (!sameSource) {
         this.loadData(this.sourceData);
       }
+    },
+  },
+  methods: {
+    /**
+     * A file couldn't be downloaded: stop loading, and emit an `error` event with an `Error`.
+     * (Over HTTP/2, the `Error` of PapaParse has no message, since the response has no status
+     * text.)
+     */
+    loadError(error) {
+      this.loading = false;
+      this.$emit(
+        'error',
+        error instanceof Error && error.message
+          ? error
+          : new Error(error?.message || 'The file could not be downloaded.'),
+      );
     },
   },
 };
