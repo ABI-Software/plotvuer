@@ -9,6 +9,7 @@
         :metadata="metadata.attrs"
         :selectorUi="selectorUi"
         :supplementalData="supplementalData"
+        @error="onError"
       ></component>
     </template>
   </div>
@@ -106,6 +107,13 @@ export default {
       default: true,
     },
   },
+  emits: [
+    /**
+     * Emitted with an `Error` when a file can't be downloaded (e.g. `error.message` is
+     * `'Not Found'`, or a message of plotvuer's own over HTTP/2).
+     */
+    'error',
+  ],
   computed: {
     plotType: function () {
       return this.metadata.attrs.style + '-plot';
@@ -132,6 +140,9 @@ export default {
     getHelpModeSteps: function () {
       return collectHelpModeSteps(this.$el);
     },
+    onError: function (error) {
+      this.$emit('error', error);
+    },
   },
 };
 </script>
@@ -149,12 +160,39 @@ export default {
 </style>
 
 <style>
-.modebar-container {
-  display: none;
-}
-
 .inactive {
   pointer-events: none;
   opacity: 0.4;
+}
+
+.plotvuer_parent,
+.plotvuer-select-popper {
+  --el-color-primary: #8300bf;
+  --el-color-primary-light-7: #dab3ec;
+  --el-color-primary-light-8: #e6ccf2;
+  --el-color-primary-light-9: #f3e6f9;
+}
+
+.plotvuer_parent .channel-select .el-select__wrapper {
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+  box-shadow: none;
+  background-color: #fff;
+  color: rgb(48, 49, 51);
+  font-weight: 500;
+}
+
+.plotvuer_parent .channel-select .el-select__wrapper.is-focused {
+  border-color: var(--el-color-primary);
+}
+
+.plotvuer-select-popper .el-select-dropdown__item {
+  font-family: Asap, sans-serif;
+  text-align: left;
+}
+
+.plotvuer-select-popper .el-select-dropdown__item.is-selected {
+  color: var(--el-color-primary);
+  font-weight: normal;
 }
 </style>

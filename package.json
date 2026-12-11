@@ -1,6 +1,6 @@
 {
   "name": "@abi-software/plotvuer",
-  "version": "1.4.0",
+  "version": "2.0.0-beta.2",
   "license": "Apache-2.0",
   "engines": {
     "node": "^24.20.0"
@@ -12,6 +12,7 @@
   "scripts": {
     "serve": "vite --host",
     "build": "vite build",
+    "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -29,12 +30,12 @@
     "docs:preview": "vitepress preview docs"
   },
   "type": "module",
-  "main": "./dist/plotvuer.umd.cjs",
+  "main": "./dist/plotvuer.js",
   "module": "./dist/plotvuer.js",
   "exports": {
     ".": {
       "import": "./dist/plotvuer.js",
-      "require": "./dist/plotvuer.umd.cjs"
+      "default": "./dist/plotvuer.js"
     },
     "./dist/style.css": "./dist/style.css",
     "./src/*": "./src/*"
@@ -49,14 +50,17 @@
   "dependencies": {
     "@abi-software/map-utilities": "^1.15.0",
     "@abi-software/svg-sprite": "1.4.0",
+    "@opencor/plot": "0.20261209.1",
     "css-element-queries": "^1.2.3",
-    "element-plus": "^2.14.5",
     "papaparse": "^5.7.0",
-    "plotly.js": "2.35.3",
-    "vue": "^3.5.41",
+    "uplot": "^1.6.32",
     "vue-draggable-resizable": "^2.3.0",
     "vue-router": "^5.2.0",
     "vue3-draggable-resizable": "^1.6.5"
+  },
+  "peerDependencies": {
+    "element-plus": "^2.14.5",
+    "vue": "^3.5.41"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -64,11 +68,13 @@
     "@vuese/markdown-render": "^2.11.3",
     "chokidar": "^5.0.0",
     "concurrently": "^9.2.4",
+    "element-plus": "2.14.5",
     "eslint": "^10.9.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-vue": "^10.10.0",
     "globals": "^17.11.0",
+    "jsdom": "^31.1.0",
     "prettier": "3.9.6",
     "sass": "^1.103.1",
     "unplugin-auto-import": "^21.1.0",
@@ -76,6 +82,8 @@
     "vite": "^8.2.1",
     "vite-plugin-node-polyfills": "^0.28.0",
     "vitepress": "^1.6.4",
+    "vitest": "^5.1.2",
+    "vue": "3.5.41",
     "vue-docgen-api": "^4.79.2"
   },
   "optionalDependencies": {
@@ -90,9 +98,9 @@
     "last 2 versions"
   ],
   "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
     "es5-ext@0.10.64": true,
     "fsevents@2.3.3": true,
-    "esbuild@0.21.5": true
+    "esbuild@0.21.5": true,
+    "@parcel/watcher": true
   }
 }

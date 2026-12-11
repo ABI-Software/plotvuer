@@ -1,11 +1,10 @@
 import { helpModeDirective } from '@abi-software/map-utilities';
-import PlotControls from '@/components/PlotControls.vue';
 
 export default {
-  components: { PlotControls },
   directives: {
     helpMode: helpModeDirective,
   },
+  emits: ['error'],
   props: {
     metadata: {
       type: Object,
@@ -57,6 +56,34 @@ export default {
     title() {
       const filename = this.sourceData.url.split('\\').pop().split('/').pop();
       return filename.split('.')[0];
+    },
+  },
+  watch: {
+    sourceData: function (newSource, oldSource) {
+      // A new object for the same source (e.g. `{ url }` written inline in a template, which is
+      // recreated on every render) isn't new data: don't reload it, or reset the selections.
+      const sameSource = newSource?.url
+        ? newSource.url === oldSource?.url
+        : newSource?.data === oldSource?.data;
+      if (!sameSource) {
+        this.loadData(this.sourceData);
+      }
+    },
+  },
+  methods: {
+    /**
+     * A file couldn't be downloaded: stop loading, and emit an `error` event with an `Error`.
+     * (Over HTTP/2, the `Error` of PapaParse has no message, since the response has no status
+     * text.)
+     */
+    loadError(error) {
+      this.loading = false;
+      this.$emit(
+        'error',
+        error instanceof Error && error.message
+          ? error
+          : new Error(error?.message || 'The file could not be downloaded.'),
+      );
     },
   },
 };

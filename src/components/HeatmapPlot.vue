@@ -2,10 +2,13 @@
   <div ref="plotContainer" class="container">
     <div ref="plotlyplot" class="vue-plotly" />
     <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
+      <!-- Virtualised selects: heatmaps can have tens of thousands of rows, which
+           el-select (one el-option each) takes minutes to set up. -->
       <span>
-        <el-select
+        <el-select-v2
           v-model="filterX"
           class="channel-select"
+          :options="columnOptions"
           v-help-mode="{
             id: 'plot-column-select',
             area: 'plot-filter',
@@ -13,24 +16,19 @@
             description: 'Choose the columns to show. You can type to search the list.',
             placement: 'bottom',
           }"
+          popper-class="plotvuer-select-popper"
           multiple
           filterable
           collapse-tags
           default-first-option
-          placeholder="select"
-        >
-          <el-option
-            v-for="item in columnHeaders"
-            :key="item"
-            :label="item"
-            :value="item"
-          ></el-option>
-        </el-select>
+          placeholder="Select"
+        />
       </span>
       <span>
-        <el-select
+        <el-select-v2
           v-model="filterY"
           class="channel-select"
+          :options="rowOptions"
           v-help-mode="{
             id: 'plot-row-select',
             area: 'plot-filter',
@@ -38,14 +36,13 @@
             description: 'Choose the rows to show. You can type to search the list.',
             placement: 'bottom',
           }"
+          popper-class="plotvuer-select-popper"
           multiple
           filterable
           collapse-tags
           default-first-option
-          placeholder="select"
-        >
-          <el-option v-for="item in rowHeaders" :key="item" :label="item" :value="item"></el-option>
-        </el-select>
+          placeholder="Select"
+        />
       </span>
       <span>
         <el-button
@@ -62,7 +59,7 @@
           Filter plot
         </el-button>
       </span>
-      <span v-if="logScaleEnabled">
+      <span>
         <el-button
           class="view-heatmap-button"
           v-help-mode="{
@@ -82,10 +79,10 @@
 </template>
 
 <script>
-import { markRaw } from 'vue';
+import { markRaw, toRaw } from 'vue';
+import { createChart } from '@/js/uplot/chart';
 import DataManager from '@/js/data_manager';
 import PlotCommon from '@/mixins/plot_common';
-import Plotly from '@/js/custom_plotly';
 
 export default {
   name: 'HeatmapPlot',
@@ -120,24 +117,31 @@ export default {
       }
       return metadata;
     },
+    // Whether the metadata asks for a log scale when the data is loaded. "Toggle log" switches
+    // between the two either way.
     logScaleEnabled() {
-      let metadata = JSON.parse(JSON.stringify(this.metadata));
-      return metadata.logScale ? true : false;
+      return this.metadata?.logScale ? true : false;
     },
     plotTitle() {
       return this.logScale ? this.title + ' (Log scale)' : this.title;
     },
-  },
-  watch: {
-    sourceData: function () {
-      this.loadData(this.sourceData);
+    // Options are valued by index, since labels can repeat (e.g. gene names).
+    columnOptions() {
+      return markRaw(
+        this.columnHeaders.map((item, index) => ({ label: String(item ?? ''), value: index })),
+      );
+    },
+    rowOptions() {
+      return markRaw(
+        this.rowHeaders.map((item, index) => ({ label: String(item ?? ''), value: index })),
+      );
     },
   },
   mounted: function () {
     this.loadData(this.sourceData);
     this.resizeObserver = new ResizeObserver(() => {
-      if (this.$refs.plotlyplot) {
-        Plotly.Plots.resize(this.$refs.plotlyplot);
+      if (this.chart) {
+        this.chart.resize();
       }
     });
     this.resizeObserver.observe(this.$refs.plotContainer);
@@ -146,83 +150,90 @@ export default {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
+    if (this.chart) {
+      this.chart.destroy();
+      this.chart = null;
+    }
   },
   methods: {
+    /**
+     * Draw Plotly-shaped traces and layout with uPlot.
+     */
+    renderPlot(data, layout) {
+      const rawData = toRaw(data);
+      const rawLayout = toRaw(layout);
+      const config = toRaw(this.options);
+      if (this.chart) {
+        this.chart.react(rawData, rawLayout, config);
+      } else {
+        this.chart = createChart(this.$refs.plotlyplot, {
+          data: rawData,
+          layout: rawLayout,
+          config,
+        });
+      }
+    },
     loadData(sourceData) {
       if (sourceData.url) {
         this.loading = true;
-        DataManager.loadFile(sourceData.url, this.dataReady); // Use url
+        DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
       } else {
         const layout = this.sourceData.layout ? this.sourceData.layout : this.layout;
-        Plotly.react(this.$refs.plotlyplot, this.sourceData.data, layout, this.options); // Use plolty input
+        this.renderPlot(this.sourceData.data, layout);
       }
     },
     dataReady(data) {
       this.loading = false;
+      // The selections hold indices into the previous data.
+      this.filterX = [];
+      this.filterY = [];
       const parsedData = data;
       this.populateColumnHeaders(parsedData);
       this.populateRowHeaders(parsedData);
       this.populateDataValues(parsedData);
-      if (this.logScaleEnabled) {
-        this.logValues();
-        this.logScale = true;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.logDataValues, 'heatmap');
-      } else {
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
-      }
+      // The log values of the previous data, if any, no longer apply.
+      this.logDataValues = markRaw([]);
+      this.logScale = this.logScaleEnabled;
+      this.drawPlot();
     },
-    logValues() {
-      this.dataValues.forEach((r, i) => {
-        this.logDataValues.push([]);
-        r.forEach((c) => {
-          this.logDataValues[i].push(Math.log10(c));
-        });
-      });
+    /**
+     * The values to plot: the log values (computed when first needed) on a log scale.
+     */
+    plottedValues() {
+      if (!this.logScale) return this.dataValues;
+      if (this.logDataValues.length !== this.dataValues.length) {
+        this.logDataValues = markRaw(this.dataValues.map((row) => row.map((c) => Math.log10(c))));
+      }
+      return this.logDataValues;
     },
     logToggle() {
-      if (this.logScale) {
-        this.logScale = false;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
-      } else {
-        this.logScale = true;
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.logDataValues, 'heatmap');
-      }
+      this.logScale = !this.logScale;
+      this.drawPlot();
     },
     filterPlot() {
-      let xHeaders = this.filterX;
-      let yHeaders = this.filterY;
-      if (xHeaders.length === 0 && yHeaders.length === 0) {
-        this.createPlot(this.columnHeaders, this.rowHeaders, this.dataValues, 'heatmap');
+      this.drawPlot();
+    },
+    /**
+     * Draw the chosen columns and rows (filterX and filterY hold their indices), or all of
+     * them, on the current scale.
+     */
+    drawPlot() {
+      const values = this.plottedValues();
+      if (this.filterX.length === 0 && this.filterY.length === 0) {
+        this.createPlot(this.columnHeaders, this.rowHeaders, values, 'heatmap');
         return;
       }
-      if (xHeaders.length === 0) {
-        xHeaders = this.columnHeaders;
-      }
-      if (yHeaders.length === 0) {
-        yHeaders = this.rowHeaders;
-      }
-      let colIndeces = [];
-      for (let i of xHeaders) {
-        colIndeces.push(this.columnHeaders.indexOf(i));
-      }
-      let rowIndexes = [];
-      for (let i of yHeaders) {
-        rowIndexes.push(this.rowHeaders.indexOf(i));
-      }
-      let datat = [];
-      for (let col of colIndeces) {
-        const filteredCol = this.dataValues.map((row) => {
-          return row[col];
-        });
-        let filteredRow = [];
-        for (let row of rowIndexes) {
-          filteredRow.push(filteredCol[row]);
-        }
-        datat.push(filteredRow);
-      }
-      // Transpose the data values.
-      datat = datat[0].map((col, i) => datat.map((row) => row[i]));
-      this.createPlot(xHeaders, yHeaders, datat, 'heatmap');
+      const colIndexes =
+        this.filterX.length > 0 ? [...this.filterX] : this.columnHeaders.map((_, i) => i);
+      const rowIndexes =
+        this.filterY.length > 0 ? [...this.filterY] : this.rowHeaders.map((_, i) => i);
+      const datat = rowIndexes.map((row) => colIndexes.map((col) => values[row]?.[col]));
+      this.createPlot(
+        colIndexes.map((col) => this.columnHeaders[col]),
+        rowIndexes.map((row) => this.rowHeaders[row]),
+        datat,
+        'heatmap',
+      );
     },
     createPlot(xValues, yValues, zValues, plotType) {
       var tdata = [
@@ -235,7 +246,7 @@ export default {
       ];
       const heatmapLayout = { title: { text: this.plotTitle } };
       const layout = { ...this.layout, ...heatmapLayout, ...this.plotLayout };
-      Plotly.react(this.$refs.plotlyplot, tdata, layout, this.options); //this.getOptions())
+      this.renderPlot(tdata, layout);
     },
     populateColumnHeaders(parsedData) {
       let all_data = parsedData.data;
@@ -263,13 +274,13 @@ export default {
 </script>
 
 <style scoped>
+/* The look of the selects is in PlotVuer.vue. */
 .channel-select {
   min-width: 220px;
+  max-width: 320px;
   margin: 8px;
   margin-left: 0px;
   margin-right: 16px;
-  border-radius: 4px;
-  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.12);
 }
 .view-heatmap-button {
   border-radius: 4px;
@@ -287,9 +298,5 @@ export default {
   line-height: 1;
   letter-spacing: normal;
   color: white;
-}
-
-.el-select-dropdown__item {
-  font-family: Arial, Helvetica, sans-serif;
 }
 </style>
