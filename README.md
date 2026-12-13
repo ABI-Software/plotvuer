@@ -83,7 +83,12 @@ You can now use the Plotvuer in your vue template as followed:
 ></PlotVuer>
 ```
 
-PlotVuer emits `error` with an `Error` when a file (the CSV or its supplemental file) can't be downloaded, e.g. with `error.message` being `'Not Found'` for a missing file.
+When the source data can't be plotted, the plot is replaced by a message saying why, and PlotVuer emits `error` with an `Error`:
+
+- the file can't be downloaded, e.g. with `error.message` being `'Not Found'` for a missing file;
+- the file (or the Plotly-shaped data) has no data that can be plotted, e.g. it is empty or has no numbers, or it can't be read.
+
+PlotVuer also emits `error` when a supplemental file (e.g. the header of a file without one) can't be downloaded or read, but then still shows the plot.
 
 `datasource` has two options for loading data into plotvuer:
 

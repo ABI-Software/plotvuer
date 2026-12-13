@@ -1,7 +1,12 @@
 <template>
   <div ref="plotContainer" class="container">
-    <div ref="plotlyplot" class="vue-plotly" />
-    <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
+    <div v-if="errorMessage" class="plot-error" role="alert">{{ errorMessage }}</div>
+    <div v-show="!errorMessage" ref="plotlyplot" class="vue-plotly" />
+    <div
+      v-if="selectorUi && !errorMessage"
+      class="chooser-container"
+      :class="{ inactive: loading }"
+    >
       <!-- Virtualised selects: heatmaps can have tens of thousands of rows, which
            el-select (one el-option each) takes minutes to set up. -->
       <span>
@@ -82,7 +87,7 @@
 import { markRaw, toRaw } from 'vue';
 import { createChart } from '@/js/uplot/chart';
 import DataManager from '@/js/data_manager';
-import PlotCommon from '@/mixins/plot_common';
+import PlotCommon, { isNumeric, NO_DATA_MESSAGE, READ_ERROR_MESSAGE } from '@/mixins/plot_common';
 
 export default {
   name: 'HeatmapPlot',
@@ -173,13 +178,38 @@ export default {
         });
       }
     },
+    clearPlot() {
+      if (this.chart) {
+        this.chart.destroy();
+        this.chart = null;
+      }
+    },
     loadData(sourceData) {
+      this.errorMessage = '';
       if (sourceData.url) {
         this.loading = true;
         DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
-      } else {
+        return;
+      }
+      // Plotly-shaped data: a heatmap trace with at least one number.
+      const traces = this.sourceData.data;
+      const hasValues =
+        Array.isArray(traces) &&
+        traces.some(
+          (trace) =>
+            Array.isArray(trace?.z) &&
+            trace.z.some((row) => Array.isArray(row) && row.some(isNumeric)),
+        );
+      if (!hasValues) {
+        this.showError(NO_DATA_MESSAGE);
+        return;
+      }
+      try {
         const layout = this.sourceData.layout ? this.sourceData.layout : this.layout;
-        this.renderPlot(this.sourceData.data, layout);
+        this.renderPlot(traces, layout);
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.showError(READ_ERROR_MESSAGE);
       }
     },
     dataReady(data) {
@@ -187,14 +217,39 @@ export default {
       // The selections hold indices into the previous data.
       this.filterX = [];
       this.filterY = [];
-      const parsedData = data;
-      this.populateColumnHeaders(parsedData);
-      this.populateRowHeaders(parsedData);
-      this.populateDataValues(parsedData);
+      // E.g. an empty file, or a page (rather than a CSV file) with no numbers in it.
+      const rows = data?.data;
+      if (!Array.isArray(rows) || !rows.some((row) => Array.isArray(row) && row.some(isNumeric))) {
+        this.showError(NO_DATA_MESSAGE);
+        return;
+      }
+      try {
+        this.populateColumnHeaders(data);
+        this.populateRowHeaders(data);
+        this.populateDataValues(data);
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.showError(READ_ERROR_MESSAGE);
+        return;
+      }
+      // The values (i.e. without the header rows and columns) need at least one number.
+      if (
+        this.columnHeaders.length === 0 ||
+        this.rowHeaders.length === 0 ||
+        !this.dataValues.some((row) => row.some(isNumeric))
+      ) {
+        this.showError(NO_DATA_MESSAGE);
+        return;
+      }
       // The log values of the previous data, if any, no longer apply.
       this.logDataValues = markRaw([]);
       this.logScale = this.logScaleEnabled;
-      this.drawPlot();
+      try {
+        this.drawPlot();
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.showError(READ_ERROR_MESSAGE);
+      }
     },
     /**
      * The values to plot: the log values (computed when first needed) on a log scale.

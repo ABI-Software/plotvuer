@@ -109,8 +109,11 @@ export default {
   },
   emits: [
     /**
-     * Emitted with an `Error` when a file can't be downloaded (e.g. `error.message` is
-     * `'Not Found'`, or a message of plotvuer's own over HTTP/2).
+     * Emitted with an `Error` when the source data can't be plotted, in which case the plot is
+     * replaced by a message: its file can't be downloaded (e.g. `error.message` is
+     * `'Not Found'`, or a message of plotvuer's own over HTTP/2), or it has no data that can
+     * be plotted (e.g. no numbers) or can't be read. It is also emitted when a supplemental
+     * file can't be downloaded, but the plot is then still shown.
      */
     'error',
   ],
@@ -163,6 +166,20 @@ export default {
 .inactive {
   pointer-events: none;
   opacity: 0.4;
+}
+
+/* What replaces a plot whose source data can't be plotted. */
+.plotvuer_parent .plot-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 160px;
+  box-sizing: border-box;
+  padding: 16px;
+  color: var(--el-text-color-regular, #606266);
+  font-size: 14px;
+  text-align: center;
 }
 
 .plotvuer_parent,

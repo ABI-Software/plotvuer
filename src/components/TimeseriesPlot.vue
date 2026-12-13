@@ -1,9 +1,14 @@
 <template>
   <div class="container">
     <div class="plot-area">
-      <OpenCORPlot v-if="plotData" ref="plot" :data="plotData" theme="light" />
+      <div v-if="errorMessage" class="plot-error" role="alert">{{ errorMessage }}</div>
+      <OpenCORPlot v-else-if="plotData" ref="plot" :data="plotData" theme="light" />
     </div>
-    <div v-if="selectorUi" class="chooser-container" :class="{ inactive: loading }">
+    <div
+      v-if="selectorUi && !errorMessage"
+      class="chooser-container"
+      :class="{ inactive: loading }"
+    >
       <span>
         <el-select-v2
           v-model="filterX"
@@ -50,7 +55,7 @@ import OpenCORPlot from '@opencor/plot';
 import '@opencor/plot/style.css';
 import { toOpenCORPlotData } from '@/js/opencorplot';
 import DataManager from '@/js/data_manager';
-import PlotCommon from '@/mixins/plot_common';
+import PlotCommon, { isNumeric, NO_DATA_MESSAGE, READ_ERROR_MESSAGE } from '@/mixins/plot_common';
 
 export default {
   name: 'TimeseriesPlot',
@@ -106,41 +111,85 @@ export default {
       // (large) arrays to be reactive.
       this.plotData = markRaw(plotData);
     },
+    clearPlot() {
+      this.plotData = null;
+    },
+    /** Whether the plot has at least one point, i.e. an x and a y that are both numbers. */
+    hasPoints() {
+      return (this.plotData?.traces ?? []).some((trace) =>
+        trace.y.some((y, i) => Number.isFinite(y) && Number.isFinite(trace.x[i])),
+      );
+    },
     loadData(sourceData) {
+      this.errorMessage = '';
       if (sourceData.url) {
         this.loading = true;
         DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
-      } else {
+        return;
+      }
+      try {
         const layout = this.plotLayout ? this.plotLayout : this.layout;
         this.renderPlot(this.sourceData.data, layout);
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.showError(READ_ERROR_MESSAGE);
+        return;
+      }
+      if (!this.hasPoints()) {
+        this.showError(NO_DATA_MESSAGE);
       }
     },
     dataReady(data) {
       const start = Date.now();
-      if (this.fullMetadata['no-header']) {
-        DataManager.loadFile(this.supplementalData[0].url, this.headerDataReady, this.loadError);
-      }
       this.loading = false;
       // The selection holds indices into the previous data.
       this.filterX = [];
-      this.parsedData = markRaw(data);
-      this.findXaxisCol();
-      this.findYaxesCols();
-      this.populateTime();
-      this.populateDataValues();
-      if (!this.fullMetadata['no-header']) {
-        this.populateXaxisLabel();
-        this.populateTraceNames();
+      // E.g. an empty file, or a page (rather than a CSV file) with no numbers in it.
+      const rows = data?.data;
+      if (!Array.isArray(rows) || !rows.some((row) => Array.isArray(row) && row.some(isNumeric))) {
+        this.showError(NO_DATA_MESSAGE);
+        return;
       }
-      this.createPlot(this.time, this.xAxisLabel, this.dataValues, this.traceNames);
+      try {
+        this.parsedData = markRaw(data);
+        this.findXaxisCol();
+        this.findYaxesCols();
+        this.populateTime();
+        this.populateDataValues();
+        if (!this.fullMetadata['no-header']) {
+          this.populateXaxisLabel();
+          this.populateTraceNames();
+        }
+        this.createPlot(this.time, this.xAxisLabel, this.dataValues, this.traceNames);
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.showError(READ_ERROR_MESSAGE);
+        return;
+      }
+      if (!this.hasPoints()) {
+        this.showError(NO_DATA_MESSAGE);
+        return;
+      }
+      if (this.fullMetadata['no-header'] && this.supplementalData[0]?.url) {
+        DataManager.loadFile(
+          this.supplementalData[0].url,
+          this.headerDataReady,
+          this.supplementalLoadError,
+        );
+      }
       console.log(Date.now() - start);
     },
     headerDataReady(data) {
-      this.traceData = markRaw(data);
-      this.populateXaxisLabel();
-      this.populateTraceNames();
-      if (!this.loading) {
+      // The plot is still shown (without its names) if the header can't be used.
+      if (this.errorMessage) return;
+      try {
+        this.traceData = markRaw(data);
+        this.populateXaxisLabel();
+        this.populateTraceNames();
         this.createPlot(this.time, this.xAxisLabel, this.dataValues, this.traceNames);
+      } catch (error) {
+        console.error('plotvuer:', error);
+        this.supplementalLoadError(new Error('The supplemental file could not be read.'));
       }
     },
     filterPlot() {
