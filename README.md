@@ -133,7 +133,7 @@ Since 2.0.0, plots are no longer drawn with Plotly: timeseries are drawn with [@
 - `heatmap` traces: `x`, `y`, `z`, `colorscale`, `reversescale`, `zmin`, `zmax`.
 - layout: `title`, `xaxis`/`yaxis` `title` and `range`, `colorway`; for heatmaps, also `showlegend` and `dragmode: 'pan'`.
 
-Other options (for example `margin` and `height`) are ignored, so give the plot a container with a height. In a timeseries, dragging zooms (Shift+drag pans), the mouse wheel zooms, double-clicking resets the view, and right-clicking opens a menu to export the plot (PNG, SVG, JPEG, WebP or CSV) or make an axis logarithmic. In a heatmap, the mouse wheel zooms, dragging zooms (or pans with `dragmode: 'pan'`) and double-clicking resets the view.
+Other options (for example `margin` and `height`) are ignored, so give the plot a container with a height. In a timeseries, dragging zooms (Shift+drag pans), the mouse wheel zooms, double-clicking resets the view, and right-clicking opens a menu to export the plot (PNG, SVG, JPEG, WebP or CSV) or make an axis logarithmic. In a heatmap, the mouse wheel zooms, dragging zooms (or pans with `dragmode: 'pan'`) and double-clicking resets the view. In both, the zoom icons at the right end of the controls below the plot (with `selectorUi`) zoom in, zoom out and reset the zoom, and are part of the help mode (see `getHelpModeSteps()`).
 
 Since 2.0.0, plotvuer is only published as an ES module, since @opencor/plot is.
 

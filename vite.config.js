@@ -65,6 +65,7 @@ export default defineConfig(({ command }) => {
           'uplot',
           /^@opencor\/plot$/,
           '@abi-software/map-utilities',
+          '@abi-software/svg-sprite',
         ],
         output: {
           // keep css output name stable for the "./dist/style.css" export/import paths

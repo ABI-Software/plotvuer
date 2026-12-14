@@ -2,49 +2,60 @@
   <div class="container">
     <div class="plot-area">
       <div v-if="errorMessage" class="plot-error" role="alert">{{ errorMessage }}</div>
-      <OpenCORPlot v-else-if="plotData" ref="plot" :data="plotData" theme="light" />
+      <template v-else-if="plotData">
+        <OpenCORPlot
+          ref="plot"
+          :data="plotData"
+          theme="light"
+          @rangesUpdated="onRangesUpdated"
+          @axesUpdated="onAxesUpdated"
+        />
+      </template>
     </div>
     <div
       v-if="selectorUi && !errorMessage"
       class="chooser-container"
       :class="{ inactive: loading }"
     >
-      <span>
-        <el-select-v2
-          v-model="filterX"
-          class="channel-select"
-          :options="traceOptions"
-          v-help-mode="{
-            id: 'plot-channel-select',
-            area: 'plot-filter',
-            title: 'Channels',
-            description: 'Choose the channels to show. You can type to search the list.',
-            placement: 'bottom',
-          }"
-          popper-class="plotvuer-select-popper"
-          multiple
-          filterable
-          collapse-tags
-          default-first-option
-          :teleported="false"
-          placeholder="Select"
-        />
-      </span>
-      <span>
-        <el-button
-          class="view-heatmap-button"
-          v-help-mode="{
-            id: 'plot-filter-apply',
-            area: 'plot-filter',
-            title: 'Filter plot',
-            description: 'Update the plot to show only the chosen channels.',
-            placement: 'bottom',
-          }"
-          @click="filterPlot"
-        >
-          Filter plot
-        </el-button>
-      </span>
+      <div class="filters">
+        <span>
+          <el-select-v2
+            v-model="filterX"
+            class="channel-select"
+            :options="traceOptions"
+            v-help-mode="{
+              id: 'plot-channel-select',
+              area: 'plot-filter',
+              title: 'Channels',
+              description: 'Choose the channels to show. You can type to search the list.',
+              placement: 'bottom',
+            }"
+            popper-class="plotvuer-select-popper"
+            multiple
+            filterable
+            collapse-tags
+            default-first-option
+            :teleported="false"
+            placeholder="Select"
+          />
+        </span>
+        <span>
+          <el-button
+            class="view-heatmap-button"
+            v-help-mode="{
+              id: 'plot-filter-apply',
+              area: 'plot-filter',
+              title: 'Filter plot',
+              description: 'Update the plot to show only the chosen channels.',
+              placement: 'bottom',
+            }"
+            @click="filterPlot"
+          >
+            Filter plot
+          </el-button>
+        </span>
+      </div>
+      <PlotControls @zoom-in="zoom(0.5)" @zoom-out="zoom(2)" @reset="resetZoom" />
     </div>
   </div>
 </template>
@@ -54,17 +65,24 @@ import { markRaw, toRaw } from 'vue';
 import OpenCORPlot from '@opencor/plot';
 import '@opencor/plot/style.css';
 import { toOpenCORPlotData, traceName } from '@/js/opencorplot';
+import { zoomRange } from '@/js/zoom';
 import DataManager from '@/js/data_manager';
 import PlotCommon, { isNumeric, NO_DATA_MESSAGE, READ_ERROR_MESSAGE } from '@/mixins/plot_common';
+import PlotControls from './PlotControls.vue';
 
 export default {
   name: 'TimeseriesPlot',
-  components: { OpenCORPlot },
+  components: { OpenCORPlot, PlotControls },
   mixins: [PlotCommon],
   data: function () {
     return {
       dataValues: markRaw([]),
       filterX: [],
+      // The ranges of the axes and, from when they weren't zoomed, of the whole plot, and
+      // whether the axes are logarithmic, for the zoom icons.
+      ranges: null,
+      fullRanges: { x: null, y: null },
+      logAxes: { x: false, y: false },
       parsedData: null,
       plotData: null,
       time: markRaw([]),
@@ -113,6 +131,31 @@ export default {
     },
     clearPlot() {
       this.plotData = null;
+    },
+    onRangesUpdated(ranges) {
+      this.ranges = ranges;
+      if (!ranges.zoomed.x) this.fullRanges.x = ranges.x;
+      if (!ranges.zoomed.y) this.fullRanges.y = ranges.y;
+    },
+    onAxesUpdated(settings) {
+      this.logAxes = { x: settings.x.log, y: settings.y.log };
+    },
+    /**
+     * Zoom both axes about the centre of the view (in with a factor below 1, out with one
+     * above 1), but not out beyond the whole plot, as the zoom icons do.
+     */
+    zoom(factor) {
+      if (!this.ranges) return;
+      this.$refs.plot?.setRanges(
+        {
+          x: zoomRange(this.ranges.x, factor, this.fullRanges.x, this.logAxes.x),
+          y: zoomRange(this.ranges.y, factor, this.fullRanges.y, this.logAxes.y),
+        },
+        { animate: true },
+      );
+    },
+    resetZoom() {
+      this.$refs.plot?.setRanges({ x: null, y: null }, { animate: true });
     },
     /** Whether the plot has at least one point, i.e. an x and a y that are both numbers. */
     hasPoints() {

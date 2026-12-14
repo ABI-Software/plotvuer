@@ -20,6 +20,7 @@ import uplotCss from 'uplot/dist/uPlot.min.css?inline';
 import { buildHeatmapModel, heatmapConfig, valueAt } from './heatmap';
 import { layoutRanges, structuralKey, titleText } from './layout';
 import { wheelZoomPlugin } from './plugins';
+import { zoomRange } from '../zoom';
 
 const STYLE_ID = 'pdh-uplot-styles';
 const CHART_CSS = `
@@ -149,6 +150,26 @@ class UplotChart {
       u.setScale('x', { min: -0.5, max: this.model.nx - 0.5 });
       u.setScale('y', { min: -0.5, max: this.model.ny - 0.5 });
     });
+  }
+
+  /**
+   * Zoom about the centre of the view: in with a factor below 1 (e.g. 0.5 halves the ranges),
+   * or out with one above 1, keeping the view within the cells, and returning to the full view
+   * (see resetRange()) rather than showing more than all of them.
+   */
+  zoom(factor) {
+    if (!this.u || !this.model) return;
+    const current = this.getRange();
+    if (!current.x || !current.y) return;
+    const fullX = [-0.5, this.model.nx - 0.5];
+    const fullY = [-0.5, this.model.ny - 0.5];
+    const x = zoomRange(current.x, factor, fullX);
+    const y = zoomRange(current.y, factor, fullY);
+    if (!x && !y) {
+      this.resetRange();
+      return;
+    }
+    this.setRange({ x: x ?? fullX, y: y ?? fullY });
   }
 
   /** Fit the chart to its container. Call when the container resizes. */

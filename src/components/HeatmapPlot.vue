@@ -9,76 +9,79 @@
     >
       <!-- Virtualised selects: heatmaps can have tens of thousands of rows, which
            el-select (one el-option each) takes minutes to set up. -->
-      <span>
-        <el-select-v2
-          v-model="filterX"
-          class="channel-select"
-          :options="columnOptions"
-          v-help-mode="{
-            id: 'plot-column-select',
-            area: 'plot-filter',
-            title: 'Columns',
-            description: 'Choose the columns to show. You can type to search the list.',
-            placement: 'bottom',
-          }"
-          popper-class="plotvuer-select-popper"
-          multiple
-          filterable
-          collapse-tags
-          default-first-option
-          placeholder="Select"
-        />
-      </span>
-      <span>
-        <el-select-v2
-          v-model="filterY"
-          class="channel-select"
-          :options="rowOptions"
-          v-help-mode="{
-            id: 'plot-row-select',
-            area: 'plot-filter',
-            title: 'Rows',
-            description: 'Choose the rows to show. You can type to search the list.',
-            placement: 'bottom',
-          }"
-          popper-class="plotvuer-select-popper"
-          multiple
-          filterable
-          collapse-tags
-          default-first-option
-          placeholder="Select"
-        />
-      </span>
-      <span>
-        <el-button
-          class="view-heatmap-button"
-          v-help-mode="{
-            id: 'plot-filter-apply',
-            area: 'plot-filter',
-            title: 'Filter plot',
-            description: 'Update the plot to show only the chosen rows and columns.',
-            placement: 'bottom',
-          }"
-          @click="filterPlot"
-        >
-          Filter plot
-        </el-button>
-      </span>
-      <span>
-        <el-button
-          class="view-heatmap-button"
-          v-help-mode="{
-            id: 'plot-log-toggle',
-            area: 'plot-filter',
-            title: 'Toggle log',
-            description: 'Switch the values between a linear and a log scale.',
-            placement: 'bottom',
-          }"
-          @click="logToggle"
-        >
-          Toggle log
-        </el-button>
-      </span>
+      <div class="filters">
+        <span>
+          <el-select-v2
+            v-model="filterX"
+            class="channel-select"
+            :options="columnOptions"
+            v-help-mode="{
+              id: 'plot-column-select',
+              area: 'plot-filter',
+              title: 'Columns',
+              description: 'Choose the columns to show. You can type to search the list.',
+              placement: 'bottom',
+            }"
+            popper-class="plotvuer-select-popper"
+            multiple
+            filterable
+            collapse-tags
+            default-first-option
+            placeholder="Select"
+          />
+        </span>
+        <span>
+          <el-select-v2
+            v-model="filterY"
+            class="channel-select"
+            :options="rowOptions"
+            v-help-mode="{
+              id: 'plot-row-select',
+              area: 'plot-filter',
+              title: 'Rows',
+              description: 'Choose the rows to show. You can type to search the list.',
+              placement: 'bottom',
+            }"
+            popper-class="plotvuer-select-popper"
+            multiple
+            filterable
+            collapse-tags
+            default-first-option
+            placeholder="Select"
+          />
+        </span>
+        <span>
+          <el-button
+            class="view-heatmap-button"
+            v-help-mode="{
+              id: 'plot-filter-apply',
+              area: 'plot-filter',
+              title: 'Filter plot',
+              description: 'Update the plot to show only the chosen rows and columns.',
+              placement: 'bottom',
+            }"
+            @click="filterPlot"
+          >
+            Filter plot
+          </el-button>
+        </span>
+        <span>
+          <el-button
+            class="view-heatmap-button"
+            v-help-mode="{
+              id: 'plot-log-toggle',
+              area: 'plot-filter',
+              title: 'Toggle log',
+              description: 'Switch the values between a linear and a log scale.',
+              placement: 'bottom',
+            }"
+            @click="logToggle"
+          >
+            Toggle log
+          </el-button>
+        </span>
+      </div>
+      <PlotControls @zoom-in="zoom(0.5)" @zoom-out="zoom(2)" @reset="resetZoom" />
     </div>
   </div>
 </template>
@@ -88,9 +91,11 @@ import { markRaw, toRaw } from 'vue';
 import { createChart } from '@/js/uplot/chart';
 import DataManager from '@/js/data_manager';
 import PlotCommon, { isNumeric, NO_DATA_MESSAGE, READ_ERROR_MESSAGE } from '@/mixins/plot_common';
+import PlotControls from './PlotControls.vue';
 
 export default {
   name: 'HeatmapPlot',
+  components: { PlotControls },
   mixins: [PlotCommon],
   data: function () {
     return {
@@ -183,6 +188,16 @@ export default {
         this.chart.destroy();
         this.chart = null;
       }
+    },
+    /**
+     * Zoom about the centre of the view (in with a factor below 1, out with one above 1), but
+     * not out beyond the whole heatmap, as the zoom icons do.
+     */
+    zoom(factor) {
+      this.chart?.zoom(factor);
+    },
+    resetZoom() {
+      this.chart?.resetRange();
     },
     loadData(sourceData) {
       this.errorMessage = '';

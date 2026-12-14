@@ -182,6 +182,24 @@ export default {
   text-align: center;
 }
 
+/* The controls below a plot: its filters (which wrap onto more lines if needed), then its zoom
+   icons at the right end. */
+.plotvuer_parent .chooser-container {
+  display: flex;
+  align-items: center;
+}
+
+.plotvuer_parent .chooser-container > .filters {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* At the bottom right, even when the filters take several lines (in the same 8px margins). */
+.plotvuer_parent .chooser-container > .zoom-controls {
+  align-self: flex-end;
+  margin: 8px 8px 8px auto;
+}
+
 .plotvuer_parent,
 .plotvuer-select-popper {
   --el-color-primary: #8300bf;
