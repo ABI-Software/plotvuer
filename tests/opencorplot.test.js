@@ -1,7 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import { escapeHtml, parseTimeOfDay, toOpenCORPlotData } from '../src/js/opencorplot';
+import { escapeHtml, parseTimeOfDay, toOpenCORPlotData, traceName } from '../src/js/opencorplot';
 import { DEFAULT_COLORWAY } from '../src/js/uplot/layout';
+
+describe('traceName', () => {
+  it('keeps a name, and numbers a trace without one by its position', () => {
+    expect(traceName('CaT Amplitude', 0)).toBe('CaT Amplitude');
+    expect(traceName(0, 4)).toBe('0');
+    expect(traceName('', 1)).toBe('trace 1');
+    expect(traceName('  ', 2)).toBe('trace 2');
+    expect(traceName(undefined, 3)).toBe('trace 3');
+    expect(traceName(null, 5)).toBe('trace 5');
+  });
+
+  it('names the traces of the plot in the same way', () => {
+    const { data } = toOpenCORPlotData(
+      [
+        { name: 'CaT Amplitude', x: [0, 5], y: [1, 0.97] },
+        { name: '', x: [0, 5], y: [1, 1] },
+        { name: ' ', x: [0, 5], y: [1, 1.04] },
+      ],
+      {},
+    );
+    expect(data.traces.map((trace) => trace.name)).toEqual(['CaT Amplitude', 'trace 1', 'trace 2']);
+  });
+});
 
 describe('parseTimeOfDay', () => {
   it('parses 12 and 24 hour times', () => {

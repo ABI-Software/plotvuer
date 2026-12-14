@@ -19,6 +19,14 @@ const SECONDS_PER_DAY = 86400;
 // E.g. 15:42:40, 3:42:40.863 PM or 3:42 pm.
 const TIME_OF_DAY = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\s*([AaPp][Mm])?\s*$/;
 
+/**
+ * The name of a trace: its own, or `trace <index>` (its position among the traces) if it has
+ * none (e.g. a blank cell in the header row of a CSV file).
+ */
+export function traceName(name, index) {
+  return isBlank(name) ? `trace ${index}` : String(name);
+}
+
 /** Names and titles are HTML to @opencor/plot, so escape them. */
 export function escapeHtml(text) {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -208,10 +216,7 @@ export function toOpenCORPlotData(traces, layout) {
       x = trace.x ? convertX(trace.x, xType, state) : Float64Array.from({ length }, (_, i) => i);
       if (trace.x) xCache.set(trace.x, x);
     }
-    const name =
-      trace.name === undefined || trace.name === null || trace.name === ''
-        ? `trace ${index}`
-        : String(trace.name);
+    const name = traceName(trace.name, index);
     return {
       name: escapeHtml(name),
       traceId: name,

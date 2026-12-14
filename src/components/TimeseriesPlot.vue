@@ -53,7 +53,7 @@
 import { markRaw, toRaw } from 'vue';
 import OpenCORPlot from '@opencor/plot';
 import '@opencor/plot/style.css';
-import { toOpenCORPlotData } from '@/js/opencorplot';
+import { toOpenCORPlotData, traceName } from '@/js/opencorplot';
 import DataManager from '@/js/data_manager';
 import PlotCommon, { isNumeric, NO_DATA_MESSAGE, READ_ERROR_MESSAGE } from '@/mixins/plot_common';
 
@@ -156,10 +156,13 @@ export default {
         this.findYaxesCols();
         this.populateTime();
         this.populateDataValues();
-        if (!this.fullMetadata['no-header']) {
+        if (this.fullMetadata['no-header']) {
+          // The header of the previous file no longer applies.
+          this.traceData = null;
+        } else {
           this.populateXaxisLabel();
-          this.populateTraceNames();
         }
+        this.populateTraceNames();
         this.createPlot(this.time, this.xAxisLabel, this.dataValues, this.traceNames);
       } catch (error) {
         console.error('plotvuer:', error);
@@ -180,7 +183,7 @@ export default {
       console.log(Date.now() - start);
     },
     headerDataReady(data) {
-      // The plot is still shown (without its names) if the header can't be used.
+      // The plot is still shown (with numbered names) if the header can't be used.
       if (this.errorMessage) return;
       try {
         this.traceData = markRaw(data);
@@ -268,18 +271,19 @@ export default {
         this.xAxisLabel = this.parsedData.data[0][this.fullMetadata['x-axis-column']];
       }
     },
+    /**
+     * The names of the traces, from the header row (of the file, or of its supplemental file),
+     * if any. A trace without a name is named after its position among all the traces (e.g.
+     * `trace 3`), as in the legend, so that the channel select, the legend and a filtered plot
+     * all use the same names.
+     */
     populateTraceNames() {
-      if (this.fullMetadata['no-header']) {
-        this.traceNames.splice(0, this.traceNames.length);
-        for (let col of this.fullMetadata['y-axes-columns']) {
-          this.traceNames.push(this.traceData.data[0][col]);
-        }
-      } else {
-        this.traceNames = [];
-        for (let col of this.fullMetadata['y-axes-columns']) {
-          this.traceNames.push(this.parsedData.data[0][col]);
-        }
-      }
+      const header =
+        (this.fullMetadata['no-header'] ? this.traceData?.data?.[0] : this.parsedData.data[0]) ??
+        [];
+      this.traceNames = this.fullMetadata['y-axes-columns'].map((col, index) =>
+        traceName(header[col], index),
+      );
     },
     populateTime() {
       const this_ = this;
