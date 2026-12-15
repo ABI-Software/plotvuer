@@ -206,16 +206,17 @@ export default {
         DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
         return;
       }
-      // Plotly-shaped data: a heatmap trace with at least one number.
-      const traces = this.sourceData.data;
-      const hasValues =
-        Array.isArray(traces) &&
-        traces.some(
-          (trace) =>
-            Array.isArray(trace?.z) &&
-            trace.z.some((row) => Array.isArray(row) && row.some(isNumeric)),
-        );
-      if (!hasValues) {
+      // Plotly-shaped traces. No traces, or traces with no values (e.g. while waiting for some
+      // results), are an empty heatmap, but values none of which are numbers aren't.
+      const traces = this.sourceData.data ?? [];
+      if (!Array.isArray(traces)) {
+        this.showError(READ_ERROR_MESSAGE);
+        return;
+      }
+      const values = traces.flatMap((trace) =>
+        Array.isArray(trace?.z) ? trace.z.flatMap((row) => (Array.isArray(row) ? row : [])) : [],
+      );
+      if (values.length > 0 && !values.some(isNumeric)) {
         this.showError(NO_DATA_MESSAGE);
         return;
       }

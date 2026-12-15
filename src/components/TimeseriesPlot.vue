@@ -6,6 +6,7 @@
         <OpenCORPlot
           ref="plot"
           :data="plotData"
+          :showLegend="showLegend"
           theme="light"
           @rangesUpdated="onRangesUpdated"
           @axesUpdated="onAxesUpdated"
@@ -85,6 +86,8 @@ export default {
       logAxes: { x: false, y: false },
       parsedData: null,
       plotData: null,
+      // As in Plotly: only with several traces, unless the layout says otherwise (`showlegend`).
+      showLegend: true,
       time: markRaw([]),
       traceData: null,
       traceNames: [],
@@ -125,6 +128,8 @@ export default {
      */
     renderPlot(data, layout) {
       const { data: plotData } = toOpenCORPlotData(toRaw(data), toRaw(layout));
+      this.showLegend =
+        typeof layout?.showlegend === 'boolean' ? layout.showlegend : plotData.traces.length > 1;
       // @opencor/plot only watches for a new data object, and doesn't need its
       // (large) arrays to be reactive.
       this.plotData = markRaw(plotData);
@@ -170,15 +175,24 @@ export default {
         DataManager.loadFile(sourceData.url, this.dataReady, this.loadError);
         return;
       }
+      // Plotly-shaped traces. No traces, or traces with no values (e.g. while waiting for the
+      // results of a simulation), are an empty plot, but values none of which can be plotted
+      // aren't.
+      const traces = this.sourceData.data ?? [];
+      if (!Array.isArray(traces)) {
+        this.showError(READ_ERROR_MESSAGE);
+        return;
+      }
       try {
         const layout = this.plotLayout ? this.plotLayout : this.layout;
-        this.renderPlot(this.sourceData.data, layout);
+        this.renderPlot(traces, layout);
       } catch (error) {
         console.error('plotvuer:', error);
         this.showError(READ_ERROR_MESSAGE);
         return;
       }
-      if (!this.hasPoints()) {
+      const hasValues = this.plotData.traces.some((trace) => trace.y.length > 0);
+      if (hasValues && !this.hasPoints()) {
         this.showError(NO_DATA_MESSAGE);
       }
     },
