@@ -86,7 +86,8 @@ You can now use the Plotvuer in your vue template as followed:
 When the source data can't be plotted, the plot is replaced by a message saying why, and PlotVuer emits `error` with an `Error`:
 
 - the file can't be downloaded, e.g. with `error.message` being `'Not Found'` for a missing file;
-- the file (or the Plotly-shaped data) has no data that can be plotted, e.g. it is empty or has no numbers, or it can't be read.
+- the file has no data that can be plotted, e.g. it is empty or has no numbers, or it can't be read;
+- the Plotly-shaped data isn't an array of traces, or has values none of which can be plotted. Traces with no values at all (e.g. while waiting for some results) are an empty plot.
 
 PlotVuer also emits `error` when a supplemental file (e.g. the header of a file without one) can't be downloaded or read, but then still shows the plot.
 
@@ -131,7 +132,7 @@ Since 2.0.0, plots are no longer drawn with Plotly: timeseries are drawn with [@
 
 - `scatter` traces (timeseries): `x`, `y`, `name`, `line.color`, `visible`. x values that are dates or times of day (e.g. `3:42:40.863 PM`) are labelled with their own text, and other text x values with their category, along the x axis and in the hover tooltip. Since @opencor/plot only plots numbers, a CSV export has them as seconds from the first value, or as the index of each category.
 - `heatmap` traces: `x`, `y`, `z`, `colorscale`, `reversescale`, `zmin`, `zmax`.
-- layout: `title`, `xaxis`/`yaxis` `title` and `range`, `colorway`; for heatmaps, also `showlegend` and `dragmode: 'pan'`.
+- layout: `title`, `xaxis`/`yaxis` `title` and `range`, `colorway`, `showlegend` (as in Plotly, a timeseries only has a legend with several traces by default); for heatmaps, also `dragmode: 'pan'`.
 
 Other options (for example `margin` and `height`) are ignored, so give the plot a container with a height. In a timeseries, dragging zooms (Shift+drag pans), the mouse wheel zooms, double-clicking resets the view, and right-clicking opens a menu to export the plot (PNG, SVG, JPEG, WebP or CSV) or make an axis logarithmic. In a heatmap, the mouse wheel zooms, dragging zooms (or pans with `dragmode: 'pan'`) and double-clicking resets the view. In both, the zoom icons at the right end of the controls below the plot (with `selectorUi`) zoom in, zoom out and reset the zoom, and are part of the help mode (see `getHelpModeSteps()`).
 
